@@ -1,0 +1,78 @@
+<!-- templates/index.html -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shield - Link Checker</title>
+    <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+    <div class="container">
+        <h1>Shield - Link & Claim Checker (Hackathon MVP)</h1>
+        <h2>Check a URL for Phishing Risks</h2>
+        <form id="urlForm">
+            <label for="urlInput">Enter URL:</label>
+            <input type="text" id="urlInput" name="url" placeholder="https://example.com" required>
+            <button type="submit">Check URL</button>
+        </form>
+        <div id="results">
+            <h3>Results</h3>
+            <div id="basicResults"></div>
+            <div id="mcpsResults"></div>
+            <div id="aiResults"></div>
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('urlForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const urlInput = document.getElementById('urlInput').value;
+            const response = await fetch('/api/check_link', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ url: urlInput })
+            });
+            const data = await response.json();
+
+            // Display Basic Checks
+            const basicResults = document.getElementById('basicResults');
+            basicResults.innerHTML = `
+                <h4>Basic Checks</h4>
+                <p><strong>URL:</strong> ${data.url}</p>
+                <p><strong>Domain:</strong> ${data.basic.domain}</p>
+                <p><strong>Path:</strong> ${data.basic.path}</p>
+                <p><strong>Signals:</strong> ${data.basic.signals.join(', ') || 'None'}</p>
+            `;
+
+            // Display MCPS Verdict
+            const mcpsResults = document.getElementById('mcpsResults');
+            mcpsResults.innerHTML = `
+                <h4>Monte Carlo Phishing Simulation (MCPS) Verdict</h4>
+                <p><strong>Is Risky:</strong> ${data.mcps_verdict.is_risky ? 'Yes' : 'No'}</p>
+                <p><strong>Risk Score:</strong> ${(data.mcps_verdict.risk_score * 100).toFixed(2)}%</p>
+                <p><strong>Reasons:</strong> ${data.mcps_verdict.reasons.join(', ') || 'None'}</p>
+                <p><strong>Matched Suspicious Domains:</strong> ${data.mcps_verdict.matched_suspicious_domains.join(', ') || 'None'}</p>
+            `;
+
+            // Display AI Verdict or Error
+            const aiResults = document.getElementById('aiResults');
+            if (data.ai_verdict) {
+                aiResults.innerHTML = `
+                    <h4>AI Verdict</h4>
+                    <p><strong>Is Risky:</strong> ${data.ai_verdict.is_risky ? 'Yes' : 'No'}</p>
+                    <p><strong>Risk Score:</strong> ${(data.ai_verdict.risk_score * 100).toFixed(2)}%</p>
+                    <p><strong>Reasons:</strong> ${data.ai_verdict.reasons.join(', ') || 'None'}</p>
+                    <p><strong>Matched Suspicious Domains:</strong> ${data.ai_verdict.matched_suspicious_domains.join(', ') || 'None'}</p>
+                    <p><strong>Confidence:</strong> ${(data.ai_verdict.confidence * 100).toFixed(2)}%</p>
+                `;
+            } else {
+                aiResults.innerHTML = `
+                    <h4>AI Verdict</h4>
+                    <p><strong>Error:</strong> ${data.ai_error}</p>
+                `;
+            }
+        });
+    </script>
+</body>
+</html>
